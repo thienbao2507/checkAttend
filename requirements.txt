@@ -1,0 +1,28 @@
+# Web & templating
+Flask==3.0.2
+Jinja2==3.1.4
+
+# Core scientific
+numpy==1.26.4
+opencv-python-headless==4.10.0.84
+Pillow==10.4.0
+
+# ML / CV stacks
+mediapipe==0.10.14
+protobuf>=4.25.3,<5
+
+# TensorFlow (CPU)
+tensorflow==2.15.0
+
+# PyTorch (CPU) + TorchVision
+torch==2.2.2
+torchvision==0.17.2
+
+# Ultralytics (YOLOv8)
+ultralytics==8.3.34
+
+# Traditional ML utils
+scikit-learn==1.4.2
+
+# Face verification / anti-spoof helpers
+deepface==0.0.93

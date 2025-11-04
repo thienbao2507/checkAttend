@@ -1,0 +1,41 @@
+# .gitlab-ci.yml
+image: docker:27
+
+services:
+  - docker:27-dind
+
+variables:
+  DOCKER_DRIVER: overlay2
+  # Đặt tên image theo registry của GitLab project
+  IMAGE_NAME: $CI_REGISTRY_IMAGE/app
+  DOCKER_BUILDKIT: "1"
+
+stages:
+  - build
+  - push
+
+before_script:
+  - echo "Logging in to $CI_REGISTRY"
+  - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+
+build-image:
+  stage: build
+  script:
+    - docker build -t "$IMAGE_NAME:commit-$CI_COMMIT_SHORT_SHA" .
+  artifacts:
+    expire_in: 1 day
+    paths: []
+  only:
+    - branches
+    - merge_requests
+
+push-image:
+  stage: push
+  needs: ["build-image"]
+  script:
+    - docker tag "$IMAGE_NAME:commit-$CI_COMMIT_SHORT_SHA" "$IMAGE_NAME:latest"
+    - docker push "$IMAGE_NAME:commit-$CI_COMMIT_SHORT_SHA"
+    - docker push "$IMAGE_NAME:latest"
+  only:
+    - main
+    - master
