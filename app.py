@@ -24,10 +24,11 @@ APP_ROOT = os.path.abspath(os.path.dirname(__file__))
 LOG_DIR = os.path.join(APP_ROOT, "logs")
 os.makedirs(LOG_DIR, exist_ok=True)
 
+
 logging.basicConfig(
     filename=os.path.join(LOG_DIR, f"{datetime.now():%Y-%m-%d}.log"),
     level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(levelname)s %(name)s: %(message)s",
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
 
 # Thư mục ghi kết quả; mặc định /app/check (đã được bind-mount ra host)
@@ -50,13 +51,6 @@ def _now_stamp() -> str:
 
 app = Flask(__name__)
 os.makedirs("logs", exist_ok=True)
-
-# Cấu hình logger
-log_handler = RotatingFileHandler("logs/infer.log", maxBytes=5_000_000, backupCount=3)
-log_formatter = logging.Formatter("%(asctime)s - %(levelname)s - %(message)s")
-log_handler.setFormatter(log_formatter)
-app.logger.addHandler(log_handler)
-app.logger.setLevel(logging.INFO)
 app.config["JSON_SORT_KEYS"] = False
 
 
@@ -176,19 +170,19 @@ def _parse_location_field(s: str):
 # Inference (JSON)
 @app.post("/infer")
 def infer():
-
     try:
         # 1) Email (bắt buộc)
         api_key = request.headers.get("X-API-Key", "")
         if api_key != os.environ.get("API_KEY", ""):
-            app.logger.warning(f"UNAUTHORIZED request from {request.remote_addr}")
+            logging.warning(f"UNAUTHORIZED request from {request.remote_addr}")
             return jsonify(ok=False, error="Unauthorized"), 401
+
         email = request.form.get("email", "").strip()
         client_ip = _client_ip()
-        app.logger.info(f"REQUEST from {client_ip}, email={email}, files={list(request.files.keys())}")
+        logging.info(f"REQUEST from {client_ip}, email={email}, files={list(request.files.keys())}")
         start_ts = datetime.now()
         if not _valid_email(email):
-            app.logger.warning(f"BAD_REQUEST invalid_email from {client_ip}, email={email!r}")
+            logging.warning(f"BAD_REQUEST invalid_email from {client_ip}, email={email!r}")
             return jsonify(ok=False, error="Missing or invalid 'email'"), 400
 
         # 2) Files
@@ -197,7 +191,7 @@ def infer():
         face_fs = request.files.get("face")
 
         if not upper_fs:
-            app.logger.warning(f"BAD_REQUEST missing_upper from {client_ip}, email={email!r}")
+            logging.warning(f"BAD_REQUEST missing_upper from {client_ip}, email={email!r}")
             return jsonify(ok=False, error="Missing file field 'upper'"), 400
 
         # 3) Decode & giữ bytes để đọc EXIF
@@ -206,7 +200,7 @@ def infer():
         img_face, face_bytes, face_name = _decode_image_from_form(face_fs) if face_fs else (None, None, None)
 
         if img_upper is None:
-            app.logger.warning(f"BAD_REQUEST cannot_decode_upper from {client_ip}, email={email!r}")
+            logging.warning(f"BAD_REQUEST cannot_decode_upper from {client_ip}, email={email!r}")
             return jsonify(ok=False, error="Cannot decode 'upper' image"), 400
 
         # 4) Vị trí: ưu TIÊN location do client gửi (1 biến), sau đó EXIF, cuối cùng IP
@@ -263,7 +257,7 @@ def infer():
         pass_cnt = sum(1 for _, v in (results or {}).items() if str(v).lower() == "pass")
         fail_cnt = sum(1 for _, v in (results or {}).items() if str(v).lower() == "fail")
 
-        app.logger.info(
+        logging.info(
             f"RESPONSE to {email} | ok=True | file={rel_for_files} | pass={pass_cnt} fail={fail_cnt} | ms={duration_ms} | ip={client_ip}"
         )
 
@@ -282,7 +276,7 @@ def infer():
         ), 200
 
     except Exception as e:
-        app.logger.error(f"ERROR: {traceback.format_exc()}")
+        logging.error(f"ERROR: {traceback.format_exc()}")
         return jsonify(ok=False, error=str(e), traceback=traceback.format_exc()), 500
 
 

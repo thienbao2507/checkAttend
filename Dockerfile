@@ -24,7 +24,6 @@ RUN python -m pip install --upgrade pip setuptools wheel \
 
 # Copy source
 COPY app.py process.py ./
-# Copy models (pt/hs) vào image
 COPY models/ ./models/
 
 # Thư mục kết quả & models (trống)
