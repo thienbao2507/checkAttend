@@ -9,8 +9,6 @@ services:
       - ./logs:/app/logs
       - ./check:/app/check
       - ./models:/app/models
-    env_file:
-      - .env
     environment:
       - PYTHONUNBUFFERED=1
       - HTTP_PROXY=http://proxy.hcm.fpt.vn:80

@@ -7,12 +7,14 @@ from io import BytesIO
 import logging
 from logging.handlers import RotatingFileHandler
 
+
 from flask import Flask, request, jsonify, send_from_directory, url_for
 import numpy as np
 import cv2
 from PIL import Image
 from PIL.ExifTags import TAGS, GPSTAGS
 
+from config import get_config 
 from process import run_inference
 from datetime import datetime
 import unicodedata
@@ -50,9 +52,11 @@ def _now_stamp() -> str:
 
 
 app = Flask(__name__)
-os.makedirs("logs", exist_ok=True)
-app.config["JSON_SORT_KEYS"] = False
+cfg = get_config()
 
+app.config["JSON_SORT_KEYS"] = False
+app.debug = cfg.DEBUG                  
+logging.getLogger().setLevel(cfg.LOG_LEVEL)
 
 # Health
 @app.route("/health")
@@ -173,9 +177,10 @@ def infer():
     try:
         # 1) Email (bắt buộc)
         api_key = request.headers.get("X-API-Key", "")
-        if api_key != os.environ.get("API_KEY", ""):
-            logging.warning(f"UNAUTHORIZED request from {request.remote_addr}")
+        expected_key = os.getenv("API_KEY", "")
+        if api_key != expected_key:
             return jsonify(ok=False, error="Unauthorized"), 401
+
 
         email = request.form.get("email", "").strip()
         client_ip = _client_ip()
