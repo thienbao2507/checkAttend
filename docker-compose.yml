@@ -9,6 +9,8 @@ services:
       - ./logs:/app/logs
       - ./check:/app/check
       - ./models:/app/models
+    env_file:
+      - .env.prod
     environment:
       - PYTHONUNBUFFERED=1
       - HTTP_PROXY=http://proxy.hcm.fpt.vn:80
@@ -19,6 +21,7 @@ services:
       - GUNICORN_THREADS=4
     depends_on:
       - db
+
 
   db:
     image: postgres:13
